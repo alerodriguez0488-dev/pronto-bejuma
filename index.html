@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b111b" />
+  <title>Pronto — tu repuesto al instante</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            pronto: {
+              bg: '#0b111b',
+              surface: '#111827',
+              card: '#1a2232',
+              border: '#2d3748',
+              amber: '#f59e0b',
+              orange: '#f97316',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body {
+      background-color: #070b12;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      margin: 0;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .glass-nav {
+      background: rgba(11, 17, 27, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-[#070b12]">
+  <!-- Contenedor principal móvil -->
+  <div id="app" class="w-full max-w-md min-h-screen flex flex-col bg-pronto-bg border-x border-slate-800/80 shadow-2xl relative overflow-x-hidden">
+
+    <!-- Toast de notificaciones -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[120] max-w-xs w-[90%] pointer-events-none opacity-0 transition-all duration-300 -translate-y-2">
+      <div id="toast-box" class="bg-slate-900/95 border border-amber-500/70 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2">
+        <span id="toast-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+        <span id="toast-text">Listo</span>
+      </div>
+    </div>
+
+    <!-- Header dinámico -->
+    <header id="app-header" class="sticky top-0 z-30 bg-pronto-surface/95 backdrop-blur-md border-b border-slate-800 px-3.5 pt-3 pb-2.5"></header>
+
+    <!-- Contenido principal -->
+    <main id="main-content" class="flex-1 px-3.5 pt-3 pb-24 space-y-4 overflow-y-auto"></main>
+
+    <!-- Navegación inferior -->
+    <nav id="bottom-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 glass-nav px-2 py-1.5"></nav>
+
+    <!-- Modal: Acceso de Personal (3 Roles) -->
+    <div id="role-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-3">
+      <div class="w-full max-w-sm bg-pronto-card border border-slate-700 rounded-3xl p-5 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-black text-white">Acceso de Personal</h3>
+            <p class="text-[11px] text-slate-400">tu repuesto al instante</p>
+          </div>
+          <button type="button" data-close-modal="role-modal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <div class="space-y-2.5">
+          <!-- Sesión Cliente -->
+          <button type="button" id="pick-role-client" class="w-full flex items-center justify-between p-3 rounded-2xl bg-slate-900/90 border border-slate-700 hover:border-amber-500 transition text-left">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-base">🛒</div>
+              <div>
+                <div class="text-sm font-extrabold text-white">Vista Cliente</div>
+                <div class="text-[10px] text-slate-400">Catálogo, carrito y pedidos</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-amber-400">Ir →</span>
+          </button>
+
+          <!-- Sesión Administrador -->
+          <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-700 space-y-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center text-base">⚙️</div>
+              <div>
+                <div class="text-sm font-extrabold text-white">Administrador</div>
+                <div class="text-[10px] text-slate-400">Inventario, fotos, banners, pedidos y claves</div>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <input id="admin-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="PIN Administrador (1234)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white tracking-widest outline-none focus:border-orange-500" />
+              <button type="button" id="btn-login-admin" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-black transition">Entrar</button>
+            </div>
+            <div class="text-right">
+              <button type="button" id="btn-forgot-admin" class="text-[10px] font-bold text-amber-400 hover:underline">¿Olvidaste tu clave?</button>
+            </div>
+          </div>
+
+          <!-- Sesión Motorizado / Delivery -->
+          <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-700 space-y-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-base">🛵</div>
+              <div>
+                <div class="text-sm font-extrabold text-white">Motorizado / Delivery</div>
+                <div class="text-[10px] text-slate-400">Entregas asignadas y validación PIN</div>
+              </div>
+            </div>
+            <select id="rider-login-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-semibold outline-none"></select>
+            <div class="flex gap-2">
+              <input id="rider-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="PIN Motorizado (0000)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white tracking-widest outline-none focus:border-emerald-500" />
+              <button type="button" id="btn-login-rider" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition">Entrar</button>
+            </div>
+            <div class="text-right">
+              <button type="button" id="btn-forgot-rider" class="text-[10px] font-bold text-emerald-400 hover:underline">¿Olvidaste tu clave?</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Recuperación de Clave -->
+    <div id="recovery-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <div class="w-full max-w-sm bg-pronto-card border border-slate-700 rounded-3xl p-5 space-y-3.5 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 id="rec-modal-title" class="text-sm font-black text-white">Recuperar clave</h3>
+            <p id="rec-modal-sub" class="text-[11px] text-slate-400">Ingresa tu correo registrado</p>
+          </div>
+          <button type="button" data-close-modal="recovery-modal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <div id="rec-form-wrap" class="space-y-2.5">
+          <input id="rec-email-input" type="email" placeholder="tu@correo.com" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-500" />
+          <button type="button" id="btn-submit-recovery" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">Enviar recuperación</button>
+        </div>
+
+        <div id="rec-result-wrap" class="hidden space-y-2.5">
+          <div class="bg-emerald-500/10 border border-emerald-500/40 rounded-2xl p-3 text-xs text-emerald-200 space-y-1">
+            <div class="font-black text-emerald-300">📧 Recuperación confirmada</div>
+            <p id="rec-result-msg" class="text-[11px] text-slate-200 leading-relaxed"></p>
+            <div class="mt-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between">
+              <span class="text-[10px] text-slate-400">PIN actual:</span>
+              <span id="rec-pin-preview" class="text-sm font-black tracking-[0.25em] text-amber-400"></span>
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-400 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 leading-snug">
+            <strong>Nota:</strong> el envío real a correo requiere conectar <strong>Firebase Auth</strong> o <strong>Supabase Auth</strong> en producción.
+          </p>
+          <a id="rec-wa-fallback" href="#" target="_blank" rel="noopener noreferrer" class="hidden w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black text-center">Enviar respaldo por WhatsApp</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Compatibilidad de Moto -->
+    <div id="moto-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/75 backdrop-blur-sm">
+      <div class="w-full max-w-md bg-pronto-card border-t border-slate-700 rounded-t-3xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-extrabold text-white">Compatibilidad de moto</h3>
+            <p class="text-xs text-slate-400">Filtra repuestos y lubricantes para tu modelo</p>
+          </div>
+          <button type="button" data-close-modal="moto-modal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
+        </div>
+        <div id="moto-chips" class="flex flex-wrap gap-2"></div>
+        <button type="button" id="btn-clear-moto" class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">Mostrar todas las motos</button>
+      </div>
+    </div>
+
+    <!-- Modal: Nota de WhatsApp generada -->
+    <div id="wa-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <div class="w-full max-w-sm bg-pronto-card border border-slate-700 rounded-3xl p-5 space-y-3.5 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 id="wa-modal-title" class="text-sm font-black text-white">Nota lista para WhatsApp</h3>
+            <p id="wa-modal-sub" class="text-[11px] text-slate-400">Revisa los datos antes de enviar</p>
+          </div>
+          <button type="button" data-close-modal="wa-modal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
+        </div>
+        <pre id="wa-text" class="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-[11px] text-slate-200 whitespace-pre-wrap font-sans max-h-64 overflow-y-auto leading-relaxed"></pre>
+        <div class="flex gap-2">
+          <button type="button" id="btn-copy-wa" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold">Copiar texto</button>
+          <a id="wa-link" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black text-center">Abrir WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // =========================================================================
+      // CONFIGURACIÓN Y ESTADO PERSISTENTE (CLAVE FRESCA: pronto_v9_data)
+      // =========================================================================
+      var STORAGE_KEY = 'pronto_v9_data';
+      var DELIVERY_FEE_USD = 1.00; // Monto fijo: 100% para el motorizado
+
+      function cloneObj(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      var DEFAULT_STATE = {
+        session: 'client', // 'client' | 'admin' | 'rider'
+        activeRiderId: 'r1',
+        clientTab: 'inicio', // 'inicio' | 'catalogo' | 'carrito' | 'pedidos' | 'perfil'
+        adminTab: 'inventario', // 'inventario' | 'banners' | 'pedidos' | 'delivery' | 'seguridad'
+        adminPin: '1234',
+        adminEmail: 'admin@prontobejuma.com',
+        selectedCategory: 'Todos',
+        selectedMoto: '',
+        searchQuery: '',
+        bannerIndex: 0,
+        bcvRate: 52.00,
+        nightSurchargeEnabled: false,
+        nightSurchargePct: 15,
+        whatsappPhone: '584120000000',
+        motos: ['Bera SBR', 'Empire Keeway Arsen II', 'Owen', 'Horse', 'Suzuki GN', 'Haojue', 'Universal'],
+        banners: [
+          {
+            id: 'b1',
+            slot: 1,
+            tag: 'MARCA DE ACEITE',
+            title: 'Motul 4T 20W-50',
+            subtitle: 'Máxima protección para tu motor en Bejuma • Stock listo',
+            sponsor: 'Motul Venezuela',
+            week: 'Sem 1 (29 Dic - 4 Ene)',
+            active: true,
+            gradient: 'from-orange-600 via-amber-600 to-slate-900',
+            imageData: ''
+          },
+          {
+            id: 'b2',
+            slot: 2,
+            tag: 'TALLER ALIADO',
+            title: 'Taller El Valle Bejuma',
+            subtitle: 'Menciona Pronto y recibe revisión de frenos gratis',
+            sponsor: 'Taller El Valle',
+            week: 'Sem 1 (29 Dic - 4 Ene)',
+            active: true,
+            gradient: 'from-slate-800 via-amber-700 to-orange-700',
+            imageData: ''
+          },
+          {
+            id: 'b3',
+            slot: 3,
+            tag: 'EVENTO / RODADA',
+            title: 'Rodada Nocturna Bejuma',
+            subtitle: 'Viernes 7:30 PM • Salida desde Plaza Bolívar',
+            sponsor: 'Club Bikers del Valle',
+            week: 'Sem 1 (29 Dic - 4 Ene)',
+            active: true,
+            gradient: 'from-amber-700 via-orange-800 to-slate-950',
+            imageData: ''
+          },
+          {
+            id: 'b4',
+            slot: 4,
+            tag: 'FRENOS / SEGURIDAD',
+            title: 'Pastillas Brembo Cerámica',
+            subtitle: 'Frenado firme en lluvia y bajadas de la zona alta',
+            sponsor: 'Distribuidora Frenos Pro',
+            week: 'Sem 1 (29 Dic - 4 Ene)',
+            active: true,
+            gradient: 'from-red-900 via-orange-800 to-slate-900',
+            imageData: ''
+          },
+          {
+            id: 'b5',
+            slot: 5,
+            tag: 'CAUCHOS / ACCESORIOS',
+            title: 'Cauchos Kenda & Accesorios',
+            subtitle: 'Sellomatic y con tripa • Medidas 2.75-18 y 3.00-18',
+            sponsor: 'Kenda Carabobo',
+            week: 'Sem 1 (29 Dic - 4 Ene)',
+            active: true,
+            gradient: 'from-slate-900 via-slate-800 to-amber-700',
+            imageData: ''
+          }
+        ],
+        products: [
+          { id: 'p1', name: 'Aceite Motul 4T 20W-50 (1L)', brand: 'Motul', category: 'Aceites', priceUsd: 8.50, offer: true, inStock: true, compat: 'Bera SBR, Empire Keeway Arsen II, Owen, Horse, Universal', kind: 'oil', imageData: '' },
+          { id: 'p2', name: 'Pastillas de Freno Cerámica', brand: 'Brembo', category: 'Frenos', priceUsd: 6.00, offer: true, inStock: true, compat: 'Empire Keeway Arsen II, Owen, Suzuki GN, Haojue', kind: 'brake', imageData: '' },
+          { id: 'p3', name: 'Liga de Frenos DOT4 (250ml)', brand: 'Motul', category: 'Frenos', priceUsd: 4.50, offer: false, inStock: true, compat: 'Universal, Bera SBR, Empire Keeway Arsen II', kind: 'fluid', imageData: '' },
+          { id: 'p4', name: 'Kit de Arrastre 428H Reforzado', brand: 'Choho', category: 'Repuestos', priceUsd: 18.00, offer: false, inStock: true, compat: 'Horse, Bera SBR, Owen', kind: 'chain', imageData: '' },
+          { id: 'p5', name: 'Bujía NGK Iridium CR7HIX', brand: 'NGK', category: 'Repuestos', priceUsd: 5.50, offer: true, inStock: true, compat: 'Empire Keeway Arsen II, Horse, Haojue, Universal', kind: 'spark', imageData: '' },
+          { id: 'p6', name: 'Caucho Kenda 2.75-18 Sellomatic', brand: 'Kenda', category: 'Cauchos', priceUsd: 34.00, offer: false, inStock: true, compat: 'Horse, Suzuki GN, Bera SBR', kind: 'tire', imageData: '' },
+          { id: 'p7', name: 'Filtro de Aceite Universal 4T', brand: 'Pronto', category: 'Filtros', priceUsd: 3.50, offer: false, inStock: true, compat: 'Universal, Bera SBR, Horse, Owen', kind: 'oil', imageData: '' },
+          { id: 'p8', name: 'Espejos Retrovisores Deportivos', brand: 'Kenda', category: 'Accesorios', priceUsd: 9.00, offer: true, inStock: true, compat: 'Universal', kind: 'spark', imageData: '' }
+        ],
+        cart: { p1: 1 },
+        profile: {
+          name: 'Carlos Méndez',
+          phone: '0412-5550192',
+          sector: 'Urb. La Glorieta, Bejuma',
+          moto: 'Empire Keeway Arsen II',
+          stars: 7
+        },
+        checkout: {
+          deliveryMode: 'delivery', // 'delivery' | 'pickup'
+          addressMode: 'habitual',
+          otherSector: '',
+          referencePoint: 'Frente a la panadería, portón negro',
+          gpsLink: 'https://maps.google.com/?q=10.1745,-68.2625',
+          paymentMethod: 'Pago Móvil'
+        },
+        riders: [
+          { id: 'r1', name: 'Carlos "El Rápido"', phone: '584125559901', email: 'carlos.rider@prontobejuma.com', pin: '0000', status: 'available', zone: 'Centro Bejuma' },
+          { id: 'r2', name: 'José "Moto Express"', phone: '584145557732', email: 'jose.rider@prontobejuma.com', pin: '0000', status: 'busy', zone: 'Av. Los Fundadores' },
+          { id: 'r3', name: 'Miguel "Turbo"', phone: '584245554418', email: 'miguel.rider@prontobejuma.com', pin: '0000', status: 'offline', zone: 'Salida Canoabo' }
+        ],
+        orders: [
+          {
+            id: 'PR-822',
+            deliveryCode: '3590',
+            date: 'Hoy, 10:15 AM',
+            customerName: 'Carlos Méndez',
+            customerPhone: '584125550192',
+            sector: 'Urb. La Glorieta, Bejuma',
+            referencePoint: 'Frente a la panadería, portón negro',
+            gpsLink: 'https://maps.google.com/?q=10.1745,-68.2625',
+            itemsSummary: '1x Aceite Motul 4T 20W-50 (1L)',
+            subtotalUsd: 8.50,
+            nightUsd: 0,
+            deliveryFeeUsd: 1.00,
+            totalUsd: 9.50,
+            mode: 'Delivery Bejuma',
+            paymentMethod: 'Pago Móvil',
+            status: 'En camino',
+            assignedRiderId: 'r1'
+          },
+          {
+            id: 'PR-825',
+            deliveryCode: '1525',
+            date: 'Hoy, 11:40 AM',
+            customerName: 'Luis Herrera',
+            customerPhone: '584145558810',
+            sector: 'Taller El Valle, Sector Sur',
+            referencePoint: 'Dentro del taller mecánico, portón azul',
+            gpsLink: 'https://maps.google.com/?q=10.1710,-68.2600',
+            itemsSummary: '1x Pastillas de Freno Cerámica, 1x Liga DOT4',
+            subtotalUsd: 10.50,
+            nightUsd: 0,
+            deliveryFeeUsd: 1.00,
+            totalUsd: 11.50,
+            mode: 'Delivery Bejuma',
+            paymentMethod: 'Pago Móvil',
+            status: 'Pagado',
+            assignedRiderId: ''
+          }
+        ]
+      };
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return cloneObj(DEFAULT_STATE);
+          var parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return cloneObj(DEFAULT_STATE);
+          var merged = Object.assign(cloneObj(DEFAULT_STATE), parsed);
+          if (!Array.isArray(merged.banners)) merged.banners = cloneObj(DEFAULT_STATE.banners);
+          if (!Array.isArray(merged.products)) merged.products = cloneObj(DEFAULT_STATE.products);
+          if (!Array.isArray(merged.riders)) merged.riders = cloneObj(DEFAULT_STATE.riders);
+          if (!Array.isArray(merged.orders)) merged.orders = cloneObj(DEFAULT_STATE.orders);
+          if (!merged.adminPin) merged.adminPin = '1234';
+          if (!merged.adminEmail) merged.adminEmail = 'admin@prontobejuma.com';
+          return merged;
+        } catch (err) {
+          console.warn('Error cargando estado, usando valores por defecto:', err);
+          return cloneObj(DEFAULT_STATE);
+        }
+      }
+
+      var state = loadState();
+      var editingProductId = null;
+      var tempProductImage = '';
+      var tempProductImageCleared = false;
+      var tempBannerImages = {};
+      var bannerTimer = null;
+      var recoveryContext = { role: 'admin', riderId: '' };
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn('No se pudo guardar en localStorage:', err);
+          showToast('Espacio lleno: usa una foto más ligera', true);
+        }
+      }
+
+      // =========================================================================
+      // COMPRESIÓN DE IMÁGENES EN CLIENTE (CANVAS, MAX 800PX, JPEG ~0.75)
+      // =========================================================================
+      function compressImageFile(file, maxWidth, quality, callback) {
+        if (!file || !file.type || file.type.indexOf('image/') !== 0) {
+          callback(new Error('Archivo no válido'), '');
+          return;
+        }
+        var reader = new FileReader();
+        reader.onerror = function () { callback(new Error('No se pudo leer la imagen'), ''); };
+        reader.onload = function () {
+          var img = new Image();
+          img.onerror = function () { callback(new Error('No se pudo decodificar la imagen'), ''); };
+          img.onload = function () {
+            try {
+              var limit = maxWidth || 800;
+              var w = img.width || limit;
+              var h = img.height || limit;
+              if (w > limit) {
+                h = Math.round((h * limit) / w);
+                w = limit;
+              }
+              var canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              var ctx = canvas.getContext('2d');
+              if (!ctx) {
+                callback(null, String(reader.result || ''));
+                return;
+              }
+              ctx.drawImage(img, 0, 0, w, h);
+              var compressed = canvas.toDataURL('image/jpeg', typeof quality === 'number' ? quality : 0.75);
+              callback(null, compressed);
+            } catch (err) {
+              callback(err, '');
+            }
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // =========================================================================
+      // CARRUSEL AUTO-ROTATIVO
+      // =========================================================================
+      function stopBannerAutoRotate() {
+        if (bannerTimer) {
+          clearInterval(bannerTimer);
+          bannerTimer = null;
+        }
+      }
+
+      function updateCarouselUI() {
+        var track = document.getElementById('c-banner-track');
+        var dots = document.querySelectorAll('[data-bdot]');
+        if (!track) return;
+        var activeBanners = state.banners.filter(function (b) { return b.active; });
+        if (!activeBanners.length) return;
+        var idx = state.bannerIndex % activeBanners.length;
+        track.style.transform = 'translateX(-' + (idx * 100) + '%)';
+        dots.forEach(function (dot, i) {
+          dot.className = 'h-1.5 rounded-full transition-all duration-300 ' + (i === idx ? 'w-4 bg-white' : 'w-1.5 bg-white/40 hover:bg-white/70');
+        });
+      }
+
+      function startBannerAutoRotate() {
+        stopBannerAutoRotate();
+        if (state.session !== 'client' || state.clientTab !== 'inicio') return;
+        var activeBanners = state.banners.filter(function (b) { return b.active; });
+        if (activeBanners.length <= 1) return;
+        bannerTimer = setInterval(function () {
+          var currentActive = state.banners.filter(function (b) { return b.active; });
+          if (currentActive.length <= 1) {
+            stopBannerAutoRotate();
+            return;
+          }
+          state.bannerIndex = (state.bannerIndex + 1) % currentActive.length;
+          updateCarouselUI();
+        }, 4000);
+      }
+
+      // =========================================================================
+      // HELPERS
+      // =========================================================================
+      function formatBs(usd) {
+        var val = Number(usd || 0) * Number(state.bcvRate || 1);
+        try {
+          return 'Bs. ' + val.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        } catch (e) {
+          return 'Bs. ' + val.toFixed(2);
+        }
+      }
+
+      function showToast(msg, isError) {
+        var toast = document.getElementById('toast');
+        var box = document.getElementById('toast-box');
+        var dot = document.getElementById('toast-dot');
+        var txt = document.getElementById('toast-text');
+        if (!toast || !box || !dot || !txt) return;
+        txt.textContent = msg;
+        box.className = 'bg-slate-900/95 border ' + (isError ? 'border-rose-500/80' : 'border-amber-500/70') + ' text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2';
+        dot.className = 'w-2 h-2 rounded-full ' + (isError ? 'bg-rose-500' : 'bg-amber-400') + ' shrink-0';
+        toast.classList.remove('opacity-0', '-translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(window.__prontoToast);
+        window.__prontoToast = setTimeout(function () {
+          toast.classList.remove('opacity-100', 'translate-y-0');
+          toast.classList.add('opacity-0', '-translate-y-2');
+        }, 2600);
+      }
+
+      function openModal(id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (id === 'role-modal') {
+          var sel = document.getElementById('rider-login-select');
+          if (sel) {
+            sel.innerHTML = state.riders.map(function (r) {
+              return '<option value="' + r.id + '">' + r.name + ' • ' + r.zone + '</option>';
+            }).join('');
+          }
+        }
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+
+      function closeModal(id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+
+      function showWhatsAppModal(title, subtitle, text, phone) {
+        document.getElementById('wa-modal-title').textContent = title;
+        document.getElementById('wa-modal-sub').textContent = subtitle;
+        document.getElementById('wa-text').textContent = text;
+        var cleanPhone = String(phone || state.whatsappPhone).replace(/\D/g, '');
+        document.getElementById('wa-link').href = 'https://wa.me/' + cleanPhone + '?text=' + encodeURIComponent(text);
+        openModal('wa-modal');
+      }
+
+      function getCartCount() {
+        return Object.keys(state.cart).reduce(function (acc, k) {
+          return acc + (Number(state.cart[k]) || 0);
+        }, 0);
+      }
+
+      function getCartTotals() {
+        var subtotal = state.products.reduce(function (s, p) {
+          return s + (Number(state.cart[p.id] || 0) * Number(p.priceUsd || 0));
+        }, 0);
+        var night = (subtotal > 0 && state.nightSurchargeEnabled) ? subtotal * (Number(state.nightSurchargePct || 0) / 100) : 0;
+        var delivery = (subtotal > 0 && state.checkout.deliveryMode === 'delivery') ? DELIVERY_FEE_USD : 0;
+        return { subtotal: subtotal, night: night, delivery: delivery, total: subtotal + night + delivery };
+      }
+
+      function fallbackThumbDataUri(kind) {
+        var palettes = {
+          oil: ['#ea580c', '#f59e0b', '4T'],
+          brake: ['#334155', '#f97316', 'BRK'],
+          fluid: ['#0f172a', '#f59e0b', 'DOT4'],
+          chain: ['#1e293b', '#eab308', '428H'],
+          spark: ['#0f172a', '#38bdf8', 'NGK'],
+          tire: ['#111827', '#f59e0b', 'TI']
+        };
+        var pal = palettes[kind] || palettes.oil;
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120" viewBox="0 0 160 120"><rect width="160" height="120" rx="14" fill="#0f172a"/><circle cx="80" cy="60" r="34" fill="' + pal[0] + '" opacity="0.28"/><rect x="44" y="28" width="72" height="64" rx="12" fill="#1e293b" stroke="' + pal[1] + '" stroke-width="2.5"/><text x="80" y="67" text-anchor="middle" fill="#f8fafc" font-family="Inter,Arial,sans-serif" font-size="18" font-weight="900">' + pal[2] + '</text></svg>';
+        return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+      }
+
+      function renderProductVisual(p) {
+        var fallback = fallbackThumbDataUri(p.kind);
+        if (p.imageData) {
+          return '<img src="' + p.imageData + '" alt="' + p.name + '" onerror="this.onerror=null;this.src=\'' + fallback + '\';" class="w-full h-full object-cover" />';
+        }
+        var svgs = {
+          oil: '<svg class="w-16 h-16" viewBox="0 0 90 90" fill="none"><rect x="27" y="10" width="18" height="9" rx="2.5" fill="#f59e0b"/><path d="M24 23L31 19H49C59 19 66 26 66 36V72C66 76 62 79 58 79H24C20 79 16 76 16 72V38C16 30 19 26 24 23Z" fill="#0f172a" stroke="#f59e0b" stroke-width="2"/><rect x="22" y="39" width="26" height="28" rx="4" fill="#ea580c"/><text x="35" y="54" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="900">4T</text></svg>',
+          brake: '<svg class="w-16 h-16" viewBox="0 0 90 90" fill="none"><path d="M16 48L26 28L54 22L70 40L62 62L28 65L16 48Z" fill="#334155" stroke="#94a3b8" stroke-width="2"/><circle cx="30" cy="40" r="3" fill="#0f172a"/><circle cx="56" cy="40" r="3" fill="#0f172a"/><path d="M38 35L45 55" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/></svg>',
+          fluid: '<svg class="w-16 h-16" viewBox="0 0 90 90" fill="none"><rect x="33" y="10" width="24" height="9" rx="2.5" fill="#f59e0b"/><rect x="24" y="21" width="42" height="56" rx="10" fill="#0f172a" stroke="#64748b" stroke-width="2"/><rect x="29" y="38" width="32" height="26" rx="4" fill="#ea580c"/><text x="45" y="54" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="900">DOT4</text></svg>',
+          chain: '<svg class="w-16 h-16" viewBox="0 0 90 90" fill="none"><circle cx="31" cy="45" r="17" fill="#0f172a" stroke="#f59e0b" stroke-width="3.5"/><circle cx="62" cy="45" r="11" fill="#0f172a" stroke="#f97316" stroke-width="3.5"/><path d="M31 28L62 34M31 62L62 56" stroke="#cbd5e1" stroke-width="4.5" stroke-dasharray="5 4"/></svg>',
+          spark: '<svg class="w-16 h-16" viewBox="0 0 90 90" fill="none"><rect x="38" y="10" width="14" height="12" rx="2.5" fill="#94a3b8"/><rect x="35" y="22" width="20" height="24" rx="2" fill="#f8fafc"/><rect x="32" y="46" width="26" height="14" rx="2" fill="#64748b"/><path d="M45 60V75H55" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/></svg>',
+          tire: '<svg class="w-16 h-16" viewBox="0 0 90 90" fill="none"><circle cx="45" cy="45" r="25" stroke="#0f172a" stroke-width="13"/><circle cx="45" cy="45" r="25" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 5"/><circle cx="45" cy="45" r="11" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/></svg>'
+        };
+        return '<div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950">' + (svgs[p.kind] || svgs.oil) + '</div>';
+      }
+
+      function renderCategoryIconSVG(name) {
+        var icons = {
+          Aceites: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3h4v3l4 3v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9l3-3V3z"/></svg>',
+          Frenos: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>',
+          Repuestos: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="12" r="4"/><circle cx="17" cy="12" r="3"/><path d="M8 8l9 1M8 16l9-1"/></svg>',
+          Cauchos: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>',
+          Filtros: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5z"/></svg>',
+          Accesorios: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>',
+          Todos: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>'
+        };
+        return icons[name] || icons.Todos;
+      }
+
+      function renderProductCard(p) {
+        var qty = Number(state.cart[p.id] || 0);
+        return (
+          '<article class="bg-pronto-card border border-slate-700/70 rounded-2xl overflow-hidden flex flex-col">' +
+            '<div class="relative h-28 overflow-hidden">' +
+              renderProductVisual(p) +
+              (p.offer ? '<span class="absolute top-2 left-2 text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-orange-500 text-slate-950">Oferta</span>' : '') +
+              '<span class="absolute top-2 right-2 text-[9px] font-bold px-1.5 py-0.5 rounded ' + (p.inStock ? 'bg-emerald-500/90 text-slate-950' : 'bg-rose-500/90 text-white') + '">' + (p.inStock ? 'Stock' : 'Agotado') + '</span>' +
+            '</div>' +
+            '<div class="p-2.5 flex-1 flex flex-col justify-between gap-2">' +
+              '<div>' +
+                '<div class="text-[10px] font-bold text-amber-400 uppercase">' + (p.brand || p.category) + '</div>' +
+                '<h4 class="text-xs font-extrabold text-white leading-snug line-clamp-2 mt-0.5">' + p.name + '</h4>' +
+              '</div>' +
+              '<div>' +
+                '<div class="flex items-baseline justify-between gap-1">' +
+                  '<span class="text-sm font-black text-white">$' + Number(p.priceUsd).toFixed(2) + '</span>' +
+                  '<span class="text-[10px] text-slate-400 truncate">' + formatBs(p.priceUsd) + '</span>' +
+                '</div>' +
+                (qty > 0
+                  ? '<div class="mt-2 flex items-center justify-between bg-slate-950 border border-amber-500/50 rounded-xl p-0.5">' +
+                      '<button type="button" data-dec="' + p.id + '" class="w-7 h-7 rounded-lg bg-slate-800 text-white font-black">−</button>' +
+                      '<span class="text-xs font-black text-amber-400">' + qty + '</span>' +
+                      '<button type="button" data-inc="' + p.id + '" class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-black">+</button>' +
+                    '</div>'
+                  : '<button type="button" data-inc="' + p.id + '" ' + (p.inStock ? '' : 'disabled') + ' class="mt-2 w-full py-1.5 rounded-xl text-[11px] font-black transition ' + (p.inStock ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed') + '">Agregar</button>') +
+              '</div>' +
+            '</div>' +
+          '</article>'
+        );
+      }
+
+      // =========================================================================
+      // HEADER Y NAVEGACIÓN INFERIOR
+      // =========================================================================
+      function renderHeader() {
+        var h = document.getElementById('app-header');
+        if (!h) return;
+        if (state.session === 'client') {
+          var count = getCartCount();
+          h.innerHTML =
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-2 min-w-0">' +
+                '<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-slate-950 font-black shrink-0 shadow">' +
+                  '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>' +
+                '</div>' +
+                '<div class="leading-tight min-w-0">' +
+                  '<div class="flex items-center gap-1.5">' +
+                    '<span class="text-lg font-black italic text-white tracking-tight"><span class="text-amber-500">P</span>ronto</span>' +
+                    '<span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">BEJUMA</span>' +
+                  '</div>' +
+                  '<p class="text-[10px] text-slate-400 truncate">tu repuesto al instante</p>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<button type="button" id="btn-top-cart" class="relative w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shadow" aria-label="Carrito">' +
+                  '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>' +
+                  '<span class="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-white text-slate-950 text-[10px] font-black flex items-center justify-center">' + count + '</span>' +
+                '</button>' +
+                '<button type="button" id="btn-open-role" title="Acceso de personal" class="w-8 h-9 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-400 hover:text-amber-400 flex items-center justify-center" aria-label="Acceso de personal">' +
+                  '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="mt-2 flex items-center justify-between flex-nowrap gap-2 bg-pronto-bg border border-slate-800 rounded-xl px-2.5 py-1.5 text-[11px]">' +
+              '<span class="whitespace-nowrap text-slate-300 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>BCV hoy: <strong class="text-amber-400">Bs. ' + Number(state.bcvRate).toFixed(2) + '</strong></span>' +
+              (state.nightSurchargeEnabled
+                ? '<span class="whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/35">Nocturno +' + state.nightSurchargePct + '%</span>'
+                : '<span class="whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">Delivery $1.00</span>') +
+            '</div>';
+        } else if (state.session === 'admin') {
+          h.innerHTML =
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div>' +
+                '<div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md bg-orange-500 text-slate-950 text-[10px] font-black">ADMIN</span><span class="text-sm font-black text-white">Panel Pronto</span></div>' +
+                '<p class="text-[11px] text-slate-400 mt-0.5">BCV: Bs. ' + Number(state.bcvRate).toFixed(2) + ' • Delivery $1.00 (100% rider)</p>' +
+              '</div>' +
+              '<button type="button" id="btn-logout-role" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-rose-300">Salir</button>' +
+            '</div>';
+        } else {
+          var rider = state.riders.find(function (r) { return r.id === state.activeRiderId; }) || state.riders[0];
+          h.innerHTML =
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md bg-emerald-500 text-slate-950 text-[10px] font-black">DELIVERY</span><span class="text-sm font-black text-white truncate">' + rider.name + '</span></div>' +
+                '<p class="text-[11px] text-slate-400 mt-0.5">Zona: ' + rider.zone + ' • Ganancia: $1.00/carrera</p>' +
+              '</div>' +
+              '<button type="button" id="btn-logout-role" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-rose-300 shrink-0">Salir</button>' +
+            '</div>';
+        }
+
+        var btnOpenRole = document.getElementById('btn-open-role');
+        if (btnOpenRole) btnOpenRole.addEventListener('click', function () { openModal('role-modal'); });
+        var btnTopCart = document.getElementById('btn-top-cart');
+        if (btnTopCart) btnTopCart.addEventListener('click', function () { state.clientTab = 'carrito'; saveState(); renderApp(); });
+        var btnLogout = document.getElementById('btn-logout-role');
+        if (btnLogout) btnLogout.addEventListener('click', function () { state.session = 'client'; saveState(); renderApp(); showToast('Volviste a Vista Cliente'); });
+      }
+
+      function renderBottomNav() {
+        var nav = document.getElementById('bottom-nav');
+        if (!nav) return;
+        if (state.session === 'client') {
+          var cTabs = [
+            { id: 'inicio', label: 'Inicio', icon: '🏠' },
+            { id: 'catalogo', label: 'Catálogo', icon: '🗂️' },
+            { id: 'carrito', label: 'Carrito', icon: '🛒' },
+            { id: 'pedidos', label: 'Pedidos', icon: '📦' },
+            { id: 'perfil', label: 'Perfil', icon: '👤' }
+          ];
+          nav.classList.remove('hidden');
+          nav.innerHTML = '<div class="grid grid-cols-5 gap-1">' + cTabs.map(function (t) {
+            var active = state.clientTab === t.id;
+            return '<button type="button" data-ctab="' + t.id + '" class="py-1.5 rounded-xl flex flex-col items-center text-[10px] font-bold transition ' + (active ? 'bg-amber-500/15 text-amber-400' : 'text-slate-400') + '"><span class="text-base leading-none mb-0.5">' + t.icon + '</span><span>' + t.label + '</span></button>';
+          }).join('') + '</div>';
+          nav.querySelectorAll('[data-ctab]').forEach(function (b) {
+            b.addEventListener('click', function () { state.clientTab = b.dataset.ctab; saveState(); renderApp(); });
+          });
+        } else if (state.session === 'admin') {
+          var aTabs = [
+            { id: 'inventario', label: 'Inventario', icon: '📦' },
+            { id: 'banners', label: 'Publicidad', icon: '📣' },
+            { id: 'pedidos', label: 'Pedidos', icon: '🧾' },
+            { id: 'delivery', label: 'Delivery', icon: '🛵' },
+            { id: 'seguridad', label: 'Claves', icon: '🔐' }
+          ];
+          nav.classList.remove('hidden');
+          nav.innerHTML = '<div class="grid grid-cols-5 gap-1">' + aTabs.map(function (t) {
+            var active = state.adminTab === t.id;
+            return '<button type="button" data-atab="' + t.id + '" class="py-1.5 rounded-xl flex flex-col items-center text-[10px] font-bold transition ' + (active ? 'bg-orange-500/20 text-orange-400' : 'text-slate-400') + '"><span class="text-base leading-none mb-0.5">' + t.icon + '</span><span>' + t.label + '</span></button>';
+          }).join('') + '</div>';
+          nav.querySelectorAll('[data-atab]').forEach(function (b) {
+            b.addEventListener('click', function () { state.adminTab = b.dataset.atab; saveState(); renderApp(); });
+          });
+        } else {
+          nav.classList.add('hidden');
+        }
+      }
+
+      // =========================================================================
+      // VISTAS CLIENTE
+      // =========================================================================
+      function renderClientInicio() {
+        var activeBanners = state.banners.filter(function (b) { return b.active; });
+        var safeIdx = activeBanners.length ? (state.bannerIndex % activeBanners.length) : 0;
+        var cats = ['Todos', 'Aceites', 'Frenos', 'Repuestos', 'Cauchos', 'Filtros', 'Accesorios'];
+        var filtered = state.products.filter(function (p) {
+          var q = (state.searchQuery || '').toLowerCase().trim();
+          var mQ = !q || p.name.toLowerCase().indexOf(q) >= 0 || (p.brand || '').toLowerCase().indexOf(q) >= 0 || p.category.toLowerCase().indexOf(q) >= 0 || (p.compat || '').toLowerCase().indexOf(q) >= 0;
+          var mM = !state.selectedMoto || state.selectedMoto === 'Universal' || (p.compat || '').toLowerCase().indexOf(state.selectedMoto.toLowerCase()) >= 0;
+          var mC = state.selectedCategory === 'Todos' || p.category === state.selectedCategory;
+          return mQ && mM && mC;
+        });
+
+        var carouselHtml = '';
+        if (activeBanners.length) {
+          carouselHtml =
+            '<section class="w-full overflow-hidden rounded-2xl border border-slate-700/70 shadow-lg relative">' +
+              '<div id="c-banner-viewport" class="w-full overflow-hidden touch-pan-y">' +
+                '<div id="c-banner-track" class="flex transition-transform duration-500 ease-in-out" style="transform: translateX(-' + (safeIdx * 100) + '%);">' +
+                  activeBanners.map(function (b) {
+                    return (
+                      '<div class="w-full shrink-0 relative min-h-[136px] p-4 flex flex-col justify-between overflow-hidden bg-gradient-to-r ' + b.gradient + '">' +
+                        (b.imageData ? '<img src="' + b.imageData + '" alt="' + b.title + '" class="absolute inset-0 w-full h-full object-cover opacity-35" />' : '') +
+                        '<div class="relative z-10">' +
+                          '<div class="flex items-center justify-between gap-2 mb-1.5">' +
+                            '<span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-black/45 text-amber-200 border border-amber-300/30">' + b.tag + '</span>' +
+                            '<span class="text-[9px] font-bold text-white/80 bg-black/35 px-2 py-0.5 rounded-full">' + b.week + '</span>' +
+                          '</div>' +
+                          '<h2 class="text-lg font-black text-white leading-tight drop-shadow">' + b.title + '</h2>' +
+                          '<p class="text-xs text-white/90 mt-0.5 leading-snug drop-shadow">' + b.subtitle + '</p>' +
+                        '</div>' +
+                        '<div class="relative z-10 flex items-center justify-between mt-3">' +
+                          '<span class="text-[10px] font-semibold text-white/85">Anuncia: ' + b.sponsor + '</span>' +
+                          '<span class="text-[9px] font-bold text-white/70 pr-16">' + activeBanners.length + ' activas</span>' +
+                        '</div>' +
+                      '</div>'
+                    );
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+              '<div class="absolute bottom-3.5 right-4 z-20 flex gap-1.5 items-center">' +
+                activeBanners.map(function (_, i) {
+                  return '<button type="button" data-bdot="' + i + '" aria-label="Ver publicidad ' + (i + 1) + '" class="h-1.5 rounded-full transition-all duration-300 ' + (i === safeIdx ? 'w-4 bg-white' : 'w-1.5 bg-white/40 hover:bg-white/70') + '"></button>';
+                }).join('') +
+              '</div>' +
+            '</section>';
+        }
+
+        return (
+          '<section class="space-y-2">' +
+            '<div class="relative">' +
+              '<input id="c-search" type="text" value="' + state.searchQuery + '" placeholder="Buscar moto o repuesto..." class="w-full bg-pronto-surface border border-slate-700 rounded-2xl pl-9 pr-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-amber-500" />' +
+              '<svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>' +
+            '</div>' +
+            '<button type="button" id="btn-open-moto" class="w-full py-2 px-3 rounded-xl bg-pronto-surface border border-slate-800 text-xs font-bold text-amber-400 flex items-center justify-center gap-2">' +
+              '<span>🏍️</span><span>' + (state.selectedMoto ? 'Moto: ' + state.selectedMoto : 'Compatibilidad de moto') + '</span>' +
+            '</button>' +
+          '</section>' +
+          carouselHtml +
+          '<section class="pt-1">' +
+            '<div class="flex gap-3 overflow-x-auto no-scrollbar pb-1 px-0.5">' +
+              cats.map(function (name) {
+                var active = state.selectedCategory === name;
+                return (
+                  '<button type="button" data-cat="' + name + '" class="shrink-0 flex flex-col items-center gap-1.5 w-[60px]">' +
+                    '<div class="w-12 h-12 rounded-full flex items-center justify-center border-2 transition ' + (active ? 'bg-amber-500 border-amber-200 text-slate-950 shadow-lg' : 'bg-pronto-surface border-slate-700 text-amber-400') + '">' +
+                      renderCategoryIconSVG(name) +
+                    '</div>' +
+                    '<span class="text-[10px] font-bold whitespace-nowrap ' + (active ? 'text-amber-400' : 'text-slate-300') + '">' + name + '</span>' +
+                  '</button>'
+                );
+              }).join('') +
+            '</div>' +
+          '</section>' +
+          '<section class="space-y-2.5">' +
+            '<div class="flex items-center justify-between">' +
+              '<h3 class="text-sm font-black text-white">' + (state.selectedCategory === 'Todos' ? 'Catálogo destacado' : 'Carpeta: ' + state.selectedCategory) + '</h3>' +
+              (state.selectedCategory !== 'Todos' ? '<button type="button" data-cat="Todos" class="text-[11px] font-bold text-amber-400 underline">Ver todo</button>' : '<span class="text-[10px] text-emerald-400 font-semibold">Delivery $1.00</span>') +
+            '</div>' +
+            (filtered.length
+              ? '<div class="grid grid-cols-2 gap-3">' + filtered.map(renderProductCard).join('') + '</div>'
+              : '<div class="p-6 text-center text-xs text-slate-400 bg-pronto-surface rounded-2xl border border-slate-800">No hay productos para este filtro.</div>') +
+          '</section>'
+        );
+      }
+
+      function renderClientCarrito() {
+        var entries = Object.keys(state.cart).filter(function (k) { return state.cart[k] > 0; });
+        var t = getCartTotals();
+        var sectorVal = state.checkout.addressMode === 'other' ? state.checkout.otherSector : state.profile.sector;
+
+        return (
+          '<div class="flex items-center justify-between">' +
+            '<h2 class="text-lg font-black text-white">Carrito y Checkout</h2>' +
+            '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">BCV: Bs. ' + Number(state.bcvRate).toFixed(2) + '</span>' +
+          '</div>' +
+          '<div class="space-y-2">' +
+            (entries.length ? entries.map(function (id) {
+              var q = state.cart[id];
+              var p = state.products.find(function (x) { return x.id === id; });
+              if (!p) return '';
+              return (
+                '<div class="flex items-center justify-between bg-pronto-card border border-slate-700/80 rounded-2xl p-3 text-xs gap-2">' +
+                  '<div class="min-w-0 flex-1">' +
+                    '<div class="font-bold text-white truncate">' + p.name + '</div>' +
+                    '<div class="text-slate-400">$' + Number(p.priceUsd).toFixed(2) + ' c/u • <span class="text-amber-400 font-semibold">$' + (p.priceUsd * q).toFixed(2) + '</span></div>' +
+                  '</div>' +
+                  '<div class="flex items-center gap-1.5 shrink-0">' +
+                    '<button type="button" data-dec="' + p.id + '" class="w-7 h-7 rounded-lg bg-slate-800 text-white font-black">−</button>' +
+                    '<span class="w-5 text-center font-black text-amber-400">' + q + '</span>' +
+                    '<button type="button" data-inc="' + p.id + '" class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-black">+</button>' +
+                    '<button type="button" data-rm="' + p.id + '" class="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-400 font-bold">✕</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('') : '<div class="p-6 text-center text-xs text-slate-400 bg-pronto-surface rounded-2xl border border-slate-800">Tu carrito está vacío. Agrega repuestos o lubricantes.</div>') +
+          '</div>' +
+          '<div class="bg-pronto-surface border border-slate-800 rounded-2xl p-3.5 space-y-2.5 text-xs">' +
+            '<div class="text-[11px] font-black uppercase text-slate-300">Modalidad de entrega</div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<button type="button" data-dmode="delivery" class="p-2.5 rounded-xl font-bold border text-left transition ' + (state.checkout.deliveryMode === 'delivery' ? 'bg-amber-500/15 border-amber-500 text-amber-300' : 'bg-slate-950 border-slate-700 text-slate-400') + '">' +
+                '<div class="text-xs font-black">🛵 Delivery Bejuma</div>' +
+                '<div class="text-[10px] mt-0.5">$1.00 (' + formatBs(DELIVERY_FEE_USD) + ')</div>' +
+              '</button>' +
+              '<button type="button" data-dmode="pickup" class="p-2.5 rounded-xl font-bold border text-left transition ' + (state.checkout.deliveryMode === 'pickup' ? 'bg-amber-500/15 border-amber-500 text-amber-300' : 'bg-slate-950 border-slate-700 text-slate-400') + '">' +
+                '<div class="text-xs font-black">🏪 Retiro en tienda</div>' +
+                '<div class="text-[10px] mt-0.5">$0.00 (Sin costo)</div>' +
+              '</button>' +
+            '</div>' +
+            (state.checkout.deliveryMode === 'delivery'
+              ? '<div class="bg-emerald-500/10 border border-emerald-500/35 rounded-xl px-3 py-2 text-[11px] text-emerald-300 font-semibold">✅ Delivery Bejuma: <strong class="text-white">$1.00 (' + formatBs(DELIVERY_FEE_USD) + ')</strong> — 100% para el motorizado</div>'
+              : '<div class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-[11px] text-slate-400">Retiras directo en tienda en Bejuma. Costo: <strong class="text-white">$0.00</strong></div>') +
+          '</div>' +
+          '<div class="bg-pronto-surface border border-slate-800 rounded-2xl p-3.5 space-y-2 text-xs">' +
+            '<div class="text-[11px] font-black uppercase text-slate-300">Datos del cliente</div>' +
+            '<input id="ck-name" value="' + state.profile.name + '" placeholder="Tu nombre" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />' +
+            '<input id="ck-phone" value="' + state.profile.phone + '" placeholder="Teléfono" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />' +
+            '<input id="ck-sector" value="' + sectorVal + '" placeholder="Sector / Dirección en Bejuma" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />' +
+            '<input id="ck-ref" value="' + state.checkout.referencePoint + '" placeholder="Punto de referencia" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />' +
+            '<button type="button" id="btn-get-gps" class="w-full py-2 rounded-xl bg-slate-800 border border-slate-700 text-amber-400 font-bold">📍 Adjuntar ubicación GPS actual</button>' +
+          '</div>' +
+          '<div class="bg-pronto-surface border border-slate-800 rounded-2xl p-3.5 space-y-2 text-xs">' +
+            '<div class="text-[11px] font-black uppercase text-slate-300">Método de pago</div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              ['Pago Móvil', 'Efectivo USD', 'Efectivo Bs.', 'Binance/USDT'].map(function (m) {
+                return '<button type="button" data-pm="' + m + '" class="py-2 rounded-xl font-bold border ' + (state.checkout.paymentMethod === m ? 'bg-orange-500/20 text-orange-300 border-orange-500' : 'bg-slate-950 text-slate-400 border-slate-700') + '">' + m + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+          '<div class="bg-pronto-card border border-slate-700 rounded-2xl p-4 space-y-2 text-xs">' +
+            '<div class="flex justify-between text-slate-300"><span>Subtotal repuestos</span><strong class="text-white">$' + t.subtotal.toFixed(2) + '</strong></div>' +
+            '<div class="flex justify-between text-emerald-300 font-semibold"><span>Delivery (100% motorizado)</span><strong>$' + t.delivery.toFixed(2) + ' (' + formatBs(t.delivery) + ')</strong></div>' +
+            '<div class="flex justify-between items-baseline pt-2 border-t border-slate-700 text-sm font-black"><span class="text-white">TOTAL</span><span class="text-amber-400 text-right">$' + t.total.toFixed(2) + '<br/><span class="text-[11px] font-bold text-slate-200">' + formatBs(t.total) + '</span></span></div>' +
+          '</div>' +
+          '<button type="button" id="btn-send-wa" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 text-sm font-black shadow-lg">Enviar pedido por WhatsApp →</button>'
+        );
+      }
+
+      function renderClientPedidos() {
+        return (
+          '<h2 class="text-lg font-black text-white">Mis Pedidos</h2>' +
+          '<div class="space-y-3">' +
+            (state.orders.length ? state.orders.map(function (o) {
+              var badge = { 'Pendiente pago': 'bg-slate-700 text-slate-200', 'Pagado': 'bg-blue-500/20 text-blue-300', 'En camino': 'bg-amber-500/20 text-amber-300', 'Entregado': 'bg-emerald-500/20 text-emerald-300' }[o.status] || 'bg-slate-700 text-white';
+              return (
+                '<div class="bg-pronto-card border border-slate-700/80 rounded-2xl p-4 space-y-2.5 text-xs">' +
+                  '<div class="flex justify-between items-center"><span class="font-black text-amber-400 text-sm">#' + o.id + '</span><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ' + badge + '">' + o.status + '</span></div>' +
+                  '<p class="font-semibold text-white">' + o.itemsSummary + '</p>' +
+                  '<div class="flex justify-between items-center bg-slate-950 border border-amber-500/35 rounded-xl px-3 py-2"><span class="text-slate-300 font-semibold">Código de entrega:</span><span class="text-base font-black tracking-[0.22em] text-amber-400">' + o.deliveryCode + '</span></div>' +
+                  '<div class="flex justify-between text-[11px] text-slate-400"><span class="truncate pr-2">' + o.mode + ' • ' + o.sector + '</span><strong class="text-white shrink-0">$' + Number(o.totalUsd).toFixed(2) + '</strong></div>' +
+                '</div>'
+              );
+            }).join('') : '<div class="p-6 text-center text-xs text-slate-400 bg-pronto-surface rounded-2xl border border-slate-800">Aún no tienes pedidos.</div>') +
+          '</div>'
+        );
+      }
+
+      function renderClientPerfil() {
+        return (
+          '<div class="rounded-3xl bg-gradient-to-br from-amber-500/20 via-pronto-card to-pronto-surface border border-amber-500/40 p-4">' +
+            '<p class="text-[10px] font-black uppercase text-amber-400">Club Pronto Bejuma</p>' +
+            '<h2 class="text-2xl font-black text-white mt-0.5">' + state.profile.stars + ' Estrellas ★</h2>' +
+            '<p class="text-xs text-slate-300 mt-1">Acumula estrellas en cada compra y canjea beneficios.</p>' +
+          '</div>' +
+          '<div class="bg-pronto-surface border border-slate-800 rounded-2xl p-4 space-y-2.5 text-xs">' +
+            '<h3 class="text-sm font-black text-white">Mis Datos Habituales</h3>' +
+            '<input id="pf-name" value="' + state.profile.name + '" placeholder="Nombre" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />' +
+            '<input id="pf-phone" value="' + state.profile.phone + '" placeholder="Teléfono" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />' +
+            '<input id="pf-sector" value="' + state.profile.sector + '" placeholder="Sector habitual" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />' +
+            '<input id="pf-moto" value="' + state.profile.moto + '" placeholder="Moto" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />' +
+            '<button type="button" id="btn-save-pf" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black">Guardar perfil</button>' +
+          '</div>'
+        );
+      }
+
+      // =========================================================================
+      // PANEL ADMINISTRADOR (5 PESTAÑAS)
+      // =========================================================================
+      function renderAdmin() {
+        if (state.adminTab === 'inventario') {
+          var editing = editingProductId ? state.products.find(function (p) { return p.id === editingProductId; }) : null;
+          var activeProdImg = tempProductImageCleared ? '' : (tempProductImage || (editing ? editing.imageData : '') || '');
+          return (
+            '<div class="bg-pronto-surface border border-slate-800 rounded-2xl p-3.5 space-y-2.5 text-xs">' +
+              '<h3 class="font-black text-amber-400 uppercase text-[11px]">Tasa BCV y Recargo Nocturno</h3>' +
+              '<div class="grid grid-cols-2 gap-2">' +
+                '<div><label class="text-[10px] text-slate-400">Tasa BCV (Bs.)</label><input id="ad-bcv" type="number" step="0.01" value="' + state.bcvRate + '" class="w-full mt-0.5 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 font-bold text-white" /></div>' +
+                '<div><label class="text-[10px] text-slate-400">Nocturno (%)</label><input id="ad-npct" type="number" value="' + state.nightSurchargePct + '" class="w-full mt-0.5 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 font-bold text-white" /></div>' +
+              '</div>' +
+              '<label class="flex items-center justify-between bg-slate-950 px-3 py-2 rounded-xl border border-slate-800"><span>Recargo nocturno activo</span><input id="ad-non" type="checkbox" ' + (state.nightSurchargeEnabled ? 'checked' : '') + ' class="accent-amber-500 w-4 h-4" /></label>' +
+              '<button type="button" id="ad-save-rates" class="w-full py-2 rounded-xl bg-orange-500 text-slate-950 font-black">Guardar tasa BCV</button>' +
+            '</div>' +
+            '<div class="bg-pronto-surface border border-slate-800 rounded-2xl p-3.5 space-y-2.5 text-xs">' +
+              '<div class="flex justify-between items-center"><h3 class="font-black text-amber-400 uppercase text-[11px]">' + (editing ? 'Editar producto' : 'Nuevo producto') + '</h3>' + (editing ? '<button type="button" id="ad-cancel-edit" class="text-[10px] text-rose-400 font-bold">Cancelar</button>' : '') + '</div>' +
+              '<input id="ad-pname" value="' + (editing ? editing.name : '') + '" placeholder="Nombre del producto" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />' +
+              '<div class="grid grid-cols-2 gap-2">' +
+                '<input id="ad-pbrand" value="' + (editing ? (editing.brand || '') : '') + '" placeholder="Marca" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />' +
+                '<input id="ad-pprice" type="number" step="0.5" value="' + (editing ? editing.priceUsd : '') + '" placeholder="Precio USD" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />' +
+              '</div>' +
+              '<div class="grid grid-cols-2 gap-2">' +
+                '<select id="ad-pcat" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">' +
+                  ['Aceites', 'Frenos', 'Repuestos', 'Cauchos', 'Filtros', 'Accesorios'].map(function (c) { return '<option ' + (editing && editing.category === c ? 'selected' : '') + '>' + c + '</option>'; }).join('') +
+                '</select>' +
+                '<input id="ad-pcompat" value="' + (editing ? editing.compat : 'Universal') + '" placeholder="Compatibilidad" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />' +
+              '</div>' +
+              '<!-- Foto de producto: Galería o Cámara con compresión Canvas -->' +
+              '<div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2.5">' +
+                '<div class="flex items-center justify-between">' +
+                  '<span class="text-[10px] font-black uppercase text-amber-400">Foto del producto</span>' +
+                  '<span class="text-[10px] text-slate-400">Auto-comprimida (max 800px)</span>' +
+                '</div>' +
+                '<div class="flex items-center gap-3">' +
+                  '<div class="w-16 h-16 rounded-xl overflow-hidden border border-slate-700 bg-slate-900 shrink-0 flex items-center justify-center">' +
+                    (activeProdImg
+                      ? '<img id="ad-pimg-preview" src="' + activeProdImg + '" alt="Vista previa" class="w-full h-full object-cover" />'
+                      : '<span class="text-[10px] text-slate-500 font-bold text-center px-1">Sin foto</span>') +
+                  '</div>' +
+                  '<div class="flex-1 grid grid-cols-2 gap-1.5">' +
+                    '<label class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-amber-300 font-bold text-[11px] text-center cursor-pointer">' +
+                      '🖼️ Galería' +
+                      '<input id="ad-pfile-gallery" type="file" accept="image/*" class="hidden" />' +
+                    '</label>' +
+                    '<label class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-emerald-500 text-emerald-300 font-bold text-[11px] text-center cursor-pointer">' +
+                      '📸 Cámara' +
+                      '<input id="ad-pfile-camera" type="file" accept="image/*" capture="environment" class="hidden" />' +
+                    '</label>' +
+                    '<button type="button" id="ad-pimg-remove" class="col-span-2 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-bold text-[10px]">Quitar / Restablecer foto</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-4 px-1">' +
+                '<label class="flex items-center gap-1.5"><input id="ad-pstock" type="checkbox" ' + (!editing || editing.inStock ? 'checked' : '') + ' class="accent-emerald-500" /> Stock</label>' +
+                '<label class="flex items-center gap-1.5"><input id="ad-poffer" type="checkbox" ' + (editing && editing.offer ? 'checked' : '') + ' class="accent-amber-500" /> Oferta</label>' +
+              '</div>' +
+              '<button type="button" id="ad-save-prod" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black">' + (editing ? 'Actualizar producto' : '+ Agregar producto') + '</button>' +
+            '</div>' +
+            '<div class="space-y-2">' +
+              state.products.map(function (p) {
+                var thumb = p.imageData || fallbackThumbDataUri(p.kind);
+                return '<div class="flex items-center justify-between bg-pronto-card border border-slate-700 rounded-xl p-2.5 text-xs gap-2.5"><img src="' + thumb + '" alt="' + p.name + '" class="w-11 h-11 rounded-lg object-cover border border-slate-700 shrink-0" /><div class="min-w-0 flex-1"><div class="font-bold text-white truncate">' + p.name + '</div><div class="text-[10px] text-slate-400">' + p.category + ' • <span class="text-amber-400 font-bold">$' + Number(p.priceUsd).toFixed(2) + '</span> • ' + (p.inStock ? '🟢' : '🔴') + (p.imageData ? ' • 📷' : '') + '</div></div><div class="flex gap-1.5 shrink-0"><button type="button" data-ad-edit="' + p.id + '" class="px-2.5 py-1 rounded-lg bg-slate-800 text-amber-400 font-bold">Editar</button><button type="button" data-ad-del="' + p.id + '" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">✕</button></div></div>';
+              }).join('') +
+            '</div>'
+          );
+        }
+
+        if (state.adminTab === 'banners') {
+          return (
+            '<div class="flex items-center justify-between"><div><h2 class="text-base font-black text-white">Publicidad / 5 Banners</h2><p class="text-[11px] text-slate-400">Solo los banners <strong class="text-emerald-400">Activos</strong> rotan al cliente.</p></div><button type="button" id="ad-add-banner" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-[11px] font-black">+ Slot</button></div>' +
+            '<div class="space-y-3">' +
+              state.banners.map(function (b, i) {
+                return (
+                  '<div class="bg-pronto-card border ' + (b.active ? 'border-emerald-500/40' : 'border-slate-700 opacity-80') + ' rounded-2xl p-3.5 space-y-2 text-xs">' +
+                    '<div class="flex items-center justify-between gap-2"><span class="font-black text-amber-400">Espacio #' + (i + 1) + ' • ' + (b.active ? '🟢 Activo' : '⏸️ Pausado') + '</span><div class="flex gap-1.5"><button type="button" data-btoggle="' + b.id + '" class="px-2.5 py-1 rounded-lg font-bold text-[10px] ' + (b.active ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500 text-slate-950') + '">' + (b.active ? 'Pausar' : 'Activar') + '</button><button type="button" data-bdel="' + b.id + '" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[10px]">Eliminar</button></div></div>' +
+                    '<input data-btitle="' + b.id + '" value="' + b.title + '" placeholder="Título" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white font-bold" />' +
+                    '<input data-bsub="' + b.id + '" value="' + b.subtitle + '" placeholder="Texto secundario" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-slate-200" />' +
+                    '<div class="grid grid-cols-2 gap-2"><input data-btag="' + b.id + '" value="' + b.tag + '" placeholder="Etiqueta" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white" /><input data-bsponsor="' + b.id + '" value="' + b.sponsor + '" placeholder="Anunciante" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white" /></div>' +
+                    '<input data-bweek="' + b.id + '" value="' + b.week + '" placeholder="Semana / Vigencia" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-amber-300" />' +
+                    '<div class="flex gap-2">' +
+                      '<label class="flex-1 text-center py-1.5 rounded-xl border border-dashed border-slate-600 text-slate-300 cursor-pointer text-[11px]">📷 ' + (b.imageData || tempBannerImages[b.id] ? 'Foto lista ✓' : 'Subir foto') + '<input type="file" accept="image/*" data-bfile="' + b.id + '" class="hidden" /></label>' +
+                      '<button type="button" data-bsave="' + b.id + '" class="px-4 py-1.5 rounded-xl bg-orange-500 text-slate-950 font-black">Guardar</button>' +
+                    '</div>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>'
+          );
+        }
+
+        if (state.adminTab === 'pedidos') {
+          return (
+            '<h2 class="text-base font-black text-white">Gestión de Pedidos</h2>' +
+            '<div class="space-y-3">' +
+              state.orders.map(function (o) {
+                return (
+                  '<div class="bg-pronto-card border border-slate-700 rounded-2xl p-3.5 space-y-2 text-xs">' +
+                    '<div class="flex justify-between"><span class="font-black text-amber-400">#' + o.id + ' • PIN: <span class="text-white">' + o.deliveryCode + '</span></span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-200">' + o.status + '</span></div>' +
+                    '<div class="text-white font-bold">' + o.customerName + '</div>' +
+                    '<div class="text-slate-300 text-[11px]">📍 ' + o.sector + ' — ' + o.mode + '</div>' +
+                    '<div class="flex justify-between text-[11px] bg-slate-950 px-2.5 py-1.5 rounded-xl"><span class="text-emerald-300">Delivery: $' + Number(o.deliveryFeeUsd || 0).toFixed(2) + '</span><span class="text-amber-400 font-black">Total: $' + Number(o.totalUsd).toFixed(2) + '</span></div>' +
+                    '<select data-assign-order="' + o.id + '" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">' +
+                      '<option value="">-- Asignar motorizado --</option>' +
+                      state.riders.map(function (r) { return '<option value="' + r.id + '" ' + (o.assignedRiderId === r.id ? 'selected' : '') + '>' + r.name + ' (' + r.zone + ')</option>'; }).join('') +
+                    '</select>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>'
+          );
+        }
+
+        if (state.adminTab === 'delivery') {
+          var completed = state.orders.filter(function (o) { return o.status === 'Entregado'; });
+          var totalSalesUsd = state.orders.reduce(function (s, o) { return s + Number(o.totalUsd || 0); }, 0);
+          var totalDeliveryUsd = completed.length * DELIVERY_FEE_USD;
+          return (
+            '<h2 class="text-base font-black text-white">Cierre Diario y Delivery</h2>' +
+            '<div class="grid grid-cols-2 gap-2.5 text-center">' +
+              '<div class="bg-pronto-card border border-slate-700 rounded-2xl p-3"><div class="text-lg font-black text-amber-400">$' + totalSalesUsd.toFixed(2) + '</div><div class="text-[10px] text-slate-300">' + formatBs(totalSalesUsd) + '</div><div class="text-[10px] text-slate-400 mt-0.5">Ventas totales</div></div>' +
+              '<div class="bg-pronto-card border border-emerald-500/40 rounded-2xl p-3"><div class="text-lg font-black text-emerald-400">$' + totalDeliveryUsd.toFixed(2) + '</div><div class="text-[10px] text-slate-300">' + completed.length + ' × $1.00</div><div class="text-[10px] text-emerald-300 mt-0.5">100% motorizados</div></div>' +
+            '</div>' +
+            '<div class="space-y-2.5"><h3 class="text-xs font-black uppercase text-amber-400">Motorizados</h3>' +
+              state.riders.map(function (r) {
+                var doneCount = state.orders.filter(function (o) { return o.assignedRiderId === r.id && o.status === 'Entregado'; }).length;
+                return '<div class="bg-pronto-surface border border-slate-800 rounded-2xl p-3.5 flex justify-between items-center text-xs"><div><div class="font-bold text-white">' + r.name + '</div><div class="text-[10px] text-emerald-400">' + doneCount + ' completadas • Ganado: $' + doneCount.toFixed(2) + '</div></div><span class="px-2 py-0.5 rounded-lg bg-slate-800 text-[10px] text-slate-300">' + r.zone + '</span></div>';
+              }).join('') +
+            '</div>'
+          );
+        }
+
+        // adminTab === 'seguridad'
+        return (
+          '<div><h2 class="text-base font-black text-white">Seguridad y Claves</h2><p class="text-[11px] text-slate-400">Cambia tu PIN, correo y claves de motorizados.</p></div>' +
+          '<div class="bg-pronto-surface border border-orange-500/40 rounded-2xl p-3.5 space-y-2.5 text-xs">' +
+            '<h3 class="font-black text-orange-400 uppercase text-[11px]">Acceso Administrador</h3>' +
+            '<input id="sec-admin-email" type="email" value="' + state.adminEmail + '" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />' +
+            '<button type="button" id="btn-save-admin-email" class="w-full py-2 rounded-xl bg-slate-800 border border-slate-700 text-amber-400 font-bold">Guardar correo Admin</button>' +
+            '<input id="sec-admin-cur" type="password" inputmode="numeric" maxlength="6" placeholder="PIN actual" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white tracking-widest" />' +
+            '<div class="grid grid-cols-2 gap-2"><input id="sec-admin-new" type="password" inputmode="numeric" maxlength="6" placeholder="Nuevo PIN" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white tracking-widest" /><input id="sec-admin-conf" type="password" inputmode="numeric" maxlength="6" placeholder="Confirmar" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white tracking-widest" /></div>' +
+            '<button type="button" id="btn-change-admin-pin" class="w-full py-2 rounded-xl bg-orange-500 text-slate-950 font-black">Actualizar PIN Admin</button>' +
+          '</div>' +
+          '<div class="space-y-2.5"><h3 class="text-xs font-black uppercase text-emerald-400">Claves de Motorizados</h3>' +
+            state.riders.map(function (r) {
+              return (
+                '<div class="bg-pronto-card border border-slate-700 rounded-2xl p-3 space-y-2 text-xs">' +
+                  '<div class="font-bold text-white">' + r.name + ' <span class="text-[10px] text-slate-400">• ' + r.phone + '</span></div>' +
+                  '<input data-r-email="' + r.id + '" type="email" value="' + (r.email || '') + '" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white text-[11px]" />' +
+                  '<div class="flex gap-2">' +
+                    '<input data-r-pin="' + r.id + '" type="text" inputmode="numeric" maxlength="6" value="' + r.pin + '" class="w-24 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-amber-400 font-black tracking-widest text-center" />' +
+                    '<button type="button" data-r-save="' + r.id + '" class="flex-1 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-[11px]">Guardar</button>' +
+                    '<button type="button" data-r-wa="' + r.id + '" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold text-[11px]">WA</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>' +
+          '<div class="bg-pronto-surface border border-slate-800 rounded-2xl p-3.5 space-y-2 text-xs">' +
+            '<h3 class="font-black text-amber-400 uppercase text-[11px]">+ Registrar nuevo motorizado</h3>' +
+            '<input id="new-r-name" placeholder="Nombre o apodo" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />' +
+            '<div class="grid grid-cols-2 gap-2"><input id="new-r-phone" placeholder="Tel (58412...)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" /><input id="new-r-zone" placeholder="Zona" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>' +
+            '<div class="grid grid-cols-2 gap-2"><input id="new-r-email" type="email" placeholder="Correo" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" /><input id="new-r-pin" inputmode="numeric" maxlength="6" placeholder="PIN (0000)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-amber-400 font-bold" /></div>' +
+            '<button type="button" id="btn-add-rider" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black">Agregar motorizado</button>' +
+          '</div>'
+        );
+      }
+
+      // =========================================================================
+      // SESIÓN MOTORIZADO / DELIVERY
+      // =========================================================================
+      function renderRider() {
+        var rider = state.riders.find(function (r) { return r.id === state.activeRiderId; }) || state.riders[0];
+        var assigned = state.orders.filter(function (o) { return o.assignedRiderId === rider.id && o.status !== 'Entregado'; });
+        var done = state.orders.filter(function (o) { return o.assignedRiderId === rider.id && o.status === 'Entregado'; });
+        var earnedUsd = done.length * DELIVERY_FEE_USD;
+
+        return (
+          '<div class="bg-pronto-surface border border-slate-800 rounded-2xl p-3.5 space-y-2">' +
+            '<div class="text-[10px] font-black uppercase text-slate-400">Tu estado en vivo</div>' +
+            '<div class="grid grid-cols-3 gap-2">' +
+              [['available', '🟢 Activo'], ['busy', '🟠 En ruta'], ['offline', '⚫ Off']].map(function (pair) {
+                return '<button type="button" data-rstatus="' + pair[0] + '" class="py-2 rounded-xl text-[10px] font-black border ' + (rider.status === pair[0] ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-slate-950 text-slate-300 border-slate-700') + '">' + pair[1] + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+          '<div class="bg-emerald-500/10 border border-emerald-500/35 rounded-2xl p-3.5 flex items-center justify-between">' +
+            '<div><div class="text-[10px] font-bold uppercase text-emerald-300">Ganancia acumulada (100% tuya)</div><div class="text-xl font-black text-white">$' + earnedUsd.toFixed(2) + ' <span class="text-xs font-bold text-emerald-300">(' + formatBs(earnedUsd) + ')</span></div></div>' +
+            '<div class="text-right"><div class="text-lg font-black text-emerald-400">' + done.length + '</div><div class="text-[10px] text-slate-300">entregas</div></div>' +
+          '</div>' +
+          '<div class="space-y-3"><h3 class="text-sm font-black text-white">Entregas Asignadas (' + assigned.length + ')</h3>' +
+            (assigned.length ? assigned.map(function (o) {
+              return (
+                '<div class="bg-pronto-card border border-slate-700 rounded-2xl p-4 space-y-2.5 text-xs">' +
+                  '<div class="flex justify-between items-center"><span class="font-black text-amber-400 text-sm">#' + o.id + '</span><span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[10px]">Delivery: $1.00</span></div>' +
+                  '<div class="text-white font-bold">' + o.customerName + ' • <a href="tel:' + o.customerPhone + '" class="text-emerald-400 underline">Llamar</a></div>' +
+                  '<div class="text-slate-300">📍 ' + o.sector + '</div>' +
+                  '<a href="' + (o.gpsLink || 'https://maps.google.com/?q=10.1745,-68.2625') + '" target="_blank" rel="noopener noreferrer" class="block w-full py-2 rounded-xl bg-slate-800 border border-slate-600 text-center font-bold text-amber-400">Abrir en Google Maps ↗</a>' +
+                  '<div class="pt-2 border-t border-slate-700 space-y-2">' +
+                    '<label class="text-[10px] text-slate-400 block">Ingresa el código de 4 dígitos del cliente:</label>' +
+                    '<div class="flex gap-2">' +
+                      '<input data-pin-input="' + o.id + '" type="text" inputmode="numeric" maxlength="4" placeholder="Código 4 dígitos" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-black tracking-widest text-white" />' +
+                      '<button type="button" data-deliver-btn="' + o.id + '" disabled class="px-3 py-2 rounded-xl bg-slate-700 text-slate-400 font-black text-[11px] disabled:cursor-not-allowed">Validar</button>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('') : '<div class="p-6 text-center text-xs text-slate-400 bg-pronto-surface rounded-2xl border border-slate-800">No tienes entregas pendientes asignadas.</div>') +
+          '</div>'
+        );
+      }
+
+      // =========================================================================
+      // RENDER PRINCIPAL Y EVENTOS
+      // =========================================================================
+      function renderApp() {
+        renderHeader();
+        renderBottomNav();
+        var main = document.getElementById('main-content');
+        if (!main) return;
+        if (state.session === 'client') {
+          if (state.clientTab === 'inicio') main.innerHTML = renderClientInicio();
+          else if (state.clientTab === 'catalogo') main.innerHTML = '<h2 class="text-lg font-black text-white">Catálogo Completo</h2><div class="grid grid-cols-2 gap-3">' + state.products.map(renderProductCard).join('') + '</div>';
+          else if (state.clientTab === 'carrito') main.innerHTML = renderClientCarrito();
+          else if (state.clientTab === 'pedidos') main.innerHTML = renderClientPedidos();
+          else if (state.clientTab === 'perfil') main.innerHTML = renderClientPerfil();
+        } else if (state.session === 'admin') {
+          main.innerHTML = renderAdmin();
+        } else {
+          main.innerHTML = renderRider();
+        }
+        bindEvents();
+        startBannerAutoRotate();
+      }
+
+      function bindEvents() {
+        // Cliente: Búsqueda
+        var searchEl = document.getElementById('c-search');
+        if (searchEl) {
+          searchEl.addEventListener('input', function (e) {
+            state.searchQuery = e.target.value;
+            saveState();
+            renderApp();
+            var s = document.getElementById('c-search');
+            if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+          });
+        }
+
+        // Carrusel dots & swipe
+        document.querySelectorAll('[data-bdot]').forEach(function (dot) {
+          dot.addEventListener('click', function (e) {
+            e.stopPropagation();
+            state.bannerIndex = Number(dot.dataset.bdot);
+            updateCarouselUI();
+            startBannerAutoRotate();
+          });
+        });
+
+        var viewport = document.getElementById('c-banner-viewport');
+        if (viewport) {
+          var startX = 0;
+          viewport.addEventListener('touchstart', function (e) {
+            startX = e.changedTouches[0].screenX;
+            stopBannerAutoRotate();
+          }, { passive: true });
+          viewport.addEventListener('touchend', function (e) {
+            var diff = e.changedTouches[0].screenX - startX;
+            var len = state.banners.filter(function (b) { return b.active; }).length || 1;
+            if (Math.abs(diff) > 40 && len > 1) {
+              state.bannerIndex = diff < 0 ? (state.bannerIndex + 1) % len : (state.bannerIndex - 1 + len) % len;
+              updateCarouselUI();
+            }
+            startBannerAutoRotate();
+          }, { passive: true });
+        }
+
+        // Modal moto
+        var btnMoto = document.getElementById('btn-open-moto');
+        if (btnMoto) {
+          btnMoto.addEventListener('click', function () {
+            var box = document.getElementById('moto-chips');
+            box.innerHTML = state.motos.map(function (m) {
+              return '<button type="button" data-pick-m="' + m + '" class="px-3 py-2 rounded-xl text-xs font-bold border ' + (state.selectedMoto === m ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-slate-950 text-slate-200 border-slate-700') + '">' + m + '</button>';
+            }).join('');
+            box.querySelectorAll('[data-pick-m]').forEach(function (b) {
+              b.addEventListener('click', function () { state.selectedMoto = b.dataset.pickM; saveState(); closeModal('moto-modal'); renderApp(); });
+            });
+            openModal('moto-modal');
+          });
+        }
+
+        document.querySelectorAll('[data-cat]').forEach(function (b) {
+          b.addEventListener('click', function () { state.selectedCategory = b.dataset.cat; saveState(); renderApp(); });
+        });
+        document.querySelectorAll('[data-inc]').forEach(function (b) {
+          b.addEventListener('click', function () { state.cart[b.dataset.inc] = (state.cart[b.dataset.inc] || 0) + 1; saveState(); renderApp(); showToast('Agregado al carrito'); });
+        });
+        document.querySelectorAll('[data-dec]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var n = (state.cart[b.dataset.dec] || 0) - 1;
+            if (n <= 0) delete state.cart[b.dataset.dec]; else state.cart[b.dataset.dec] = n;
+            saveState(); renderApp();
+          });
+        });
+        document.querySelectorAll('[data-rm]').forEach(function (b) {
+          b.addEventListener('click', function () { delete state.cart[b.dataset.rm]; saveState(); renderApp(); });
+        });
+
+        // Checkout
+        document.querySelectorAll('[data-dmode]').forEach(function (b) {
+          b.addEventListener('click', function () { state.checkout.deliveryMode = b.dataset.dmode; saveState(); renderApp(); });
+        });
+        document.querySelectorAll('[data-pm]').forEach(function (b) {
+          b.addEventListener('click', function () { state.checkout.paymentMethod = b.dataset.pm; saveState(); renderApp(); });
+        });
+        var btnGps = document.getElementById('btn-get-gps');
+        if (btnGps) {
+          btnGps.addEventListener('click', function () {
+            if (!navigator.geolocation) return showToast('GPS no disponible', true);
+            showToast('Obteniendo ubicación...');
+            navigator.geolocation.getCurrentPosition(function (pos) {
+              state.checkout.gpsLink = 'https://maps.google.com/?q=' + pos.coords.latitude.toFixed(5) + ',' + pos.coords.longitude.toFixed(5);
+              saveState(); showToast('GPS adjuntado ✓');
+            }, function () { showToast('Permiso de GPS denegado', true); });
+          });
+        }
+        var btnWa = document.getElementById('btn-send-wa');
+        if (btnWa) {
+          btnWa.addEventListener('click', function () {
+            var entries = Object.keys(state.cart).filter(function (k) { return state.cart[k] > 0; });
+            if (!entries.length) return showToast('Agrega al menos un producto', true);
+            var t = getCartTotals();
+            var id = 'PR-' + Math.floor(100 + Math.random() * 899);
+            var code = String(Math.floor(1000 + Math.random() * 9000));
+            var cName = (document.getElementById('ck-name') || {}).value || state.profile.name;
+            var cPhone = (document.getElementById('ck-phone') || {}).value || state.profile.phone;
+            var cSector = (document.getElementById('ck-sector') || {}).value || state.profile.sector;
+            var cRef = (document.getElementById('ck-ref') || {}).value || state.checkout.referencePoint;
+            var modeLabel = state.checkout.deliveryMode === 'delivery' ? 'Delivery Bejuma' : 'Retiro en tienda';
+            var lines = entries.map(function (pid) {
+              var p = state.products.find(function (x) { return x.id === pid; });
+              return p ? '• ' + state.cart[pid] + 'x ' + p.name + ' ($' + (p.priceUsd * state.cart[pid]).toFixed(2) + ')' : '';
+            }).filter(Boolean);
+
+            var msg = [
+              '🛵 *NUEVO PEDIDO PRONTO (#' + id + ')*',
+              '_tu repuesto al instante_',
+              '🔐 *Código de entrega:* ' + code,
+              'Cliente: ' + cName,
+              'Tel: ' + cPhone,
+              'Modalidad: ' + modeLabel,
+              'Sector: ' + cSector,
+              'Referencia: ' + cRef,
+              'Pago: ' + state.checkout.paymentMethod,
+              '*Detalle:*\n' + lines.join('\n'),
+              'Subtotal: $' + t.subtotal.toFixed(2),
+              'Delivery (100% motorizado): $' + t.delivery.toFixed(2) + ' (' + formatBs(t.delivery) + ')',
+              '*TOTAL: $' + t.total.toFixed(2) + ' (' + formatBs(t.total) + ')*'
+            ].join('\n');
+
+            state.orders.unshift({
+              id: id, deliveryCode: code, date: 'Ahora',
+              customerName: cName, customerPhone: cPhone, sector: cSector,
+              referencePoint: cRef, gpsLink: state.checkout.gpsLink,
+              itemsSummary: lines.join(', '), subtotalUsd: t.subtotal,
+              nightUsd: t.night, deliveryFeeUsd: t.delivery, totalUsd: t.total,
+              mode: modeLabel, paymentMethod: state.checkout.paymentMethod,
+              status: 'Pendiente pago', assignedRiderId: ''
+            });
+            state.cart = {};
+            saveState();
+            renderApp();
+            showWhatsAppModal('Nota lista para WhatsApp', 'Orden #' + id + ' registrada', msg, state.whatsappPhone);
+          });
+        }
+
+        // Perfil
+        var btnSavePf = document.getElementById('btn-save-pf');
+        if (btnSavePf) {
+          btnSavePf.addEventListener('click', function () {
+            state.profile.name = document.getElementById('pf-name').value.trim() || state.profile.name;
+            state.profile.phone = document.getElementById('pf-phone').value.trim() || state.profile.phone;
+            state.profile.sector = document.getElementById('pf-sector').value.trim() || state.profile.sector;
+            state.profile.moto = document.getElementById('pf-moto').value.trim() || state.profile.moto;
+            saveState(); showToast('Perfil guardado ✓');
+          });
+        }
+
+        // Admin: Inventario, fotos (galería + cámara) y tasas
+        var btnRates = document.getElementById('ad-save-rates');
+        if (btnRates) {
+          btnRates.addEventListener('click', function () {
+            state.bcvRate = parseFloat(document.getElementById('ad-bcv').value) || state.bcvRate;
+            state.nightSurchargePct = parseFloat(document.getElementById('ad-npct').value) || 0;
+            state.nightSurchargeEnabled = document.getElementById('ad-non').checked;
+            saveState(); renderApp(); showToast('Tasa BCV actualizada ✓');
+          });
+        }
+        var btnCancelEdit = document.getElementById('ad-cancel-edit');
+        if (btnCancelEdit) {
+          btnCancelEdit.addEventListener('click', function () {
+            editingProductId = null;
+            tempProductImage = '';
+            tempProductImageCleared = false;
+            renderApp();
+          });
+        }
+
+        function handleProductImageInput(inp) {
+          if (!inp) return;
+          inp.addEventListener('change', function (e) {
+            var f = e.target.files && e.target.files[0];
+            if (!f) return;
+            showToast('Comprimiendo foto...');
+            compressImageFile(f, 800, 0.75, function (err, dataUrl) {
+              if (err || !dataUrl) {
+                showToast('No se pudo procesar la foto', true);
+                return;
+              }
+              tempProductImage = dataUrl;
+              tempProductImageCleared = false;
+              var prev = document.getElementById('ad-pimg-preview');
+              if (prev) {
+                prev.src = dataUrl;
+              } else {
+                renderApp();
+              }
+              showToast('Foto lista y comprimida ✓');
+            });
+          });
+        }
+        handleProductImageInput(document.getElementById('ad-pfile-gallery'));
+        handleProductImageInput(document.getElementById('ad-pfile-camera'));
+
+        var btnRemoveProdImg = document.getElementById('ad-pimg-remove');
+        if (btnRemoveProdImg) {
+          btnRemoveProdImg.addEventListener('click', function () {
+            tempProductImage = '';
+            tempProductImageCleared = true;
+            renderApp();
+            showToast('Foto restablecida');
+          });
+        }
+
+        var btnSaveProd = document.getElementById('ad-save-prod');
+        if (btnSaveProd) {
+          btnSaveProd.addEventListener('click', function () {
+            var name = document.getElementById('ad-pname').value.trim();
+            var priceUsd = parseFloat(document.getElementById('ad-pprice').value);
+            if (!name || isNaN(priceUsd)) return showToast('Nombre y precio requeridos', true);
+            var existingProd = editingProductId ? state.products.find(function (x) { return x.id === editingProductId; }) : null;
+            var finalImage = tempProductImageCleared ? '' : (tempProductImage || (existingProd ? existingProd.imageData : '') || '');
+            var data = {
+              name: name,
+              brand: document.getElementById('ad-pbrand').value.trim() || 'Pronto',
+              priceUsd: priceUsd,
+              category: document.getElementById('ad-pcat').value,
+              compat: document.getElementById('ad-pcompat').value.trim() || 'Universal',
+              inStock: document.getElementById('ad-pstock').checked,
+              offer: document.getElementById('ad-poffer').checked,
+              imageData: finalImage
+            };
+            if (existingProd) {
+              Object.assign(existingProd, data);
+              showToast('Producto actualizado ✓');
+            } else {
+              state.products.unshift(Object.assign({ id: 'p-' + Date.now(), kind: 'oil' }, data));
+              showToast('Producto agregado ✓');
+            }
+            editingProductId = null;
+            tempProductImage = '';
+            tempProductImageCleared = false;
+            saveState();
+            renderApp();
+          });
+        }
+        document.querySelectorAll('[data-ad-edit]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            editingProductId = b.dataset.adEdit;
+            tempProductImage = '';
+            tempProductImageCleared = false;
+            renderApp();
+          });
+        });
+        document.querySelectorAll('[data-ad-del]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            state.products = state.products.filter(function (p) { return p.id !== b.dataset.adDel; });
+            saveState(); renderApp(); showToast('Producto eliminado');
+          });
+        });
+
+        // Admin: Banners
+        var btnAddBanner = document.getElementById('ad-add-banner');
+        if (btnAddBanner) {
+          btnAddBanner.addEventListener('click', function () {
+            state.banners.push({
+              id: 'b-' + Date.now(), slot: state.banners.length + 1,
+              tag: 'PUBLICIDAD', title: 'Nuevo Anunciante', subtitle: 'Descripción de la promo',
+              sponsor: 'Comercio Local', week: 'Sem 1 (29 Dic - 4 Ene)', active: false,
+              gradient: 'from-slate-800 to-amber-700', imageData: ''
+            });
+            saveState(); renderApp(); showToast('Nuevo slot creado');
+          });
+        }
+        document.querySelectorAll('[data-btoggle]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var x = state.banners.find(function (i) { return i.id === b.dataset.btoggle; });
+            if (x) { x.active = !x.active; saveState(); renderApp(); showToast(x.active ? 'Banner activado' : 'Banner pausado'); }
+          });
+        });
+        document.querySelectorAll('[data-bdel]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            state.banners = state.banners.filter(function (i) { return i.id !== b.dataset.bdel; });
+            saveState(); renderApp(); showToast('Banner eliminado');
+          });
+        });
+        document.querySelectorAll('[data-bfile]').forEach(function (inp) {
+          inp.addEventListener('change', function (e) {
+            var f = e.target.files && e.target.files[0]; if (!f) return;
+            compressImageFile(f, 800, 0.75, function (err, dataUrl) {
+              if (err || !dataUrl) return showToast('Foto no válida', true);
+              tempBannerImages[inp.dataset.bfile] = dataUrl;
+              showToast('Foto cargada ✓');
+            });
+          });
+        });
+        document.querySelectorAll('[data-bsave]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.dataset.bsave;
+            var x = state.banners.find(function (i) { return i.id === id; });
+            if (!x) return;
+            x.title = document.querySelector('[data-btitle="' + id + '"]').value.trim();
+            x.subtitle = document.querySelector('[data-bsub="' + id + '"]').value.trim();
+            x.tag = document.querySelector('[data-btag="' + id + '"]').value.trim();
+            x.sponsor = document.querySelector('[data-bsponsor="' + id + '"]').value.trim();
+            x.week = document.querySelector('[data-bweek="' + id + '"]').value.trim();
+            if (tempBannerImages[id]) { x.imageData = tempBannerImages[id]; delete tempBannerImages[id]; }
+            saveState(); renderApp(); showToast('Banner guardado ✓');
+          });
+        });
+
+        // Admin: Pedidos
+        document.querySelectorAll('[data-assign-order]').forEach(function (sel) {
+          sel.addEventListener('change', function () {
+            var o = state.orders.find(function (x) { return x.id === sel.dataset.assignOrder; });
+            if (!o) return;
+            o.assignedRiderId = sel.value;
+            if (sel.value && o.status !== 'Entregado') o.status = 'En camino';
+            saveState(); renderApp(); showToast('Motorizado asignado');
+          });
+        });
+
+        // Admin: Seguridad
+        var btnAdminEmail = document.getElementById('btn-save-admin-email');
+        if (btnAdminEmail) {
+          btnAdminEmail.addEventListener('click', function () {
+            var em = document.getElementById('sec-admin-email').value.trim();
+            if (!em || em.indexOf('@') < 0) return showToast('Correo inválido', true);
+            state.adminEmail = em; saveState(); showToast('Correo Admin guardado ✓');
+          });
+        }
+        var btnAdminPin = document.getElementById('btn-change-admin-pin');
+        if (btnAdminPin) {
+          btnAdminPin.addEventListener('click', function () {
+            var cur = document.getElementById('sec-admin-cur').value.trim();
+            var nw = document.getElementById('sec-admin-new').value.trim();
+            var cf = document.getElementById('sec-admin-conf').value.trim();
+            if (cur !== String(state.adminPin)) return showToast('PIN actual incorrecto', true);
+            if (!nw || nw.length < 4) return showToast('Mínimo 4 dígitos', true);
+            if (nw !== cf) return showToast('No coincide la confirmación', true);
+            state.adminPin = nw; saveState(); renderApp(); showToast('PIN Admin actualizado ✓');
+          });
+        }
+        document.querySelectorAll('[data-r-save]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var rid = btn.dataset.rSave;
+            var r = state.riders.find(function (x) { return x.id === rid; });
+            if (!r) return;
+            var np = document.querySelector('[data-r-pin="' + rid + '"]').value.trim();
+            var ne = document.querySelector('[data-r-email="' + rid + '"]').value.trim();
+            if (!np || np.length < 4) return showToast('Mínimo 4 dígitos', true);
+            r.pin = np; r.email = ne || r.email;
+            saveState(); showToast('Clave de ' + r.name + ' guardada ✓');
+          });
+        });
+        document.querySelectorAll('[data-r-wa]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var r = state.riders.find(function (x) { return x.id === btn.dataset.rWa; });
+            if (!r) return;
+            var msg = '🔐 *ACCESO PRONTO DELIVERY*\nHola ' + r.name + ', tu PIN actualizado es: *' + r.pin + '*';
+            showWhatsAppModal('Enviar PIN al motorizado', 'Para ' + r.name, msg, r.phone);
+          });
+        });
+        var btnAddRider = document.getElementById('btn-add-rider');
+        if (btnAddRider) {
+          btnAddRider.addEventListener('click', function () {
+            var name = document.getElementById('new-r-name').value.trim();
+            if (!name) return showToast('Escribe el nombre', true);
+            state.riders.push({
+              id: 'r-' + Date.now(), name: name,
+              phone: document.getElementById('new-r-phone').value.trim() || '584120000000',
+              zone: document.getElementById('new-r-zone').value.trim() || 'Bejuma',
+              email: document.getElementById('new-r-email').value.trim() || 'rider@prontobejuma.com',
+              pin: document.getElementById('new-r-pin').value.trim() || '0000',
+              status: 'available'
+            });
+            saveState(); renderApp(); showToast('Motorizado agregado ✓');
+          });
+        }
+
+        // Rider: Estado y validación PIN 4 dígitos
+        document.querySelectorAll('[data-rstatus]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var r = state.riders.find(function (x) { return x.id === state.activeRiderId; });
+            if (r) { r.status = b.dataset.rstatus; saveState(); renderApp(); showToast('Estado actualizado'); }
+          });
+        });
+        document.querySelectorAll('[data-pin-input]').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            var oid = inp.dataset.pinInput;
+            var o = state.orders.find(function (x) { return x.id === oid; });
+            var btn = document.querySelector('[data-deliver-btn="' + oid + '"]');
+            if (!o || !btn) return;
+            var match = inp.value.trim() === String(o.deliveryCode);
+            btn.disabled = !match;
+            btn.className = match
+              ? 'px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-[11px] transition'
+              : 'px-3 py-2 rounded-xl bg-slate-700 text-slate-400 font-black text-[11px] transition disabled:cursor-not-allowed';
+          });
+        });
+        document.querySelectorAll('[data-deliver-btn]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var o = state.orders.find(function (x) { return x.id === btn.dataset.deliverBtn; });
+            if (!o) return;
+            o.status = 'Entregado';
+            saveState(); renderApp(); showToast('Entrega #' + o.id + ' completada (+$1.00) ✓');
+          });
+        });
+      }
+
+      // =========================================================================
+      // EVENTOS GLOBALES DE MODALES Y RECUPERACIÓN
+      // =========================================================================
+      document.querySelectorAll('[data-close-modal]').forEach(function (b) {
+        b.addEventListener('click', function () { closeModal(b.dataset.closeModal); });
+      });
+      document.getElementById('btn-clear-moto').addEventListener('click', function () {
+        state.selectedMoto = ''; saveState(); closeModal('moto-modal'); renderApp();
+      });
+      document.getElementById('btn-copy-wa').addEventListener('click', function () {
+        var ta = document.createElement('textarea');
+        ta.value = document.getElementById('wa-text').textContent;
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+        showToast('Texto copiado ✓');
+      });
+      document.getElementById('pick-role-client').addEventListener('click', function () {
+        state.session = 'client'; saveState(); closeModal('role-modal'); renderApp();
+      });
+      document.getElementById('btn-login-admin').addEventListener('click', function () {
+        if (document.getElementById('admin-pin-input').value.trim() === String(state.adminPin)) {
+          document.getElementById('admin-pin-input').value = '';
+          state.session = 'admin'; saveState(); closeModal('role-modal'); renderApp(); showToast('Sesión Administrador activa');
+        } else showToast('PIN incorrecto', true);
+      });
+      document.getElementById('btn-login-rider').addEventListener('click', function () {
+        var pin = document.getElementById('rider-pin-input').value.trim();
+        var rid = document.getElementById('rider-login-select').value;
+        var rider = state.riders.find(function (r) { return r.id === rid; });
+        if (rider && pin === String(rider.pin)) {
+          document.getElementById('rider-pin-input').value = '';
+          state.activeRiderId = rid; state.session = 'rider'; saveState(); closeModal('role-modal'); renderApp(); showToast('Sesión Delivery: ' + rider.name);
+        } else showToast('PIN incorrecto', true);
+      });
+
+      function openRecovery(role, riderId) {
+        recoveryContext = { role: role, riderId: riderId || '' };
+        document.getElementById('rec-email-input').value = '';
+        document.getElementById('rec-form-wrap').classList.remove('hidden');
+        document.getElementById('rec-result-wrap').classList.add('hidden');
+        document.getElementById('rec-wa-fallback').classList.add('hidden');
+        if (role === 'admin') {
+          document.getElementById('rec-modal-title').textContent = 'Recuperar clave Admin';
+          document.getElementById('rec-modal-sub').textContent = 'Ingresa el correo del Administrador';
+        } else {
+          var r = state.riders.find(function (x) { return x.id === riderId; });
+          document.getElementById('rec-modal-title').textContent = 'Recuperar clave Motorizado';
+          document.getElementById('rec-modal-sub').textContent = r ? ('Correo de ' + r.name) : 'Ingresa tu correo';
+        }
+        openModal('recovery-modal');
+      }
+
+      document.getElementById('btn-forgot-admin').addEventListener('click', function () { openRecovery('admin'); });
+      document.getElementById('btn-forgot-rider').addEventListener('click', function () {
+        openRecovery('rider', document.getElementById('rider-login-select').value);
+      });
+      document.getElementById('btn-submit-recovery').addEventListener('click', function () {
+        var em = document.getElementById('rec-email-input').value.trim().toLowerCase();
+        if (!em) return showToast('Ingresa un correo', true);
+        if (recoveryContext.role === 'admin') {
+          if (em !== String(state.adminEmail).toLowerCase()) return showToast('Correo no coincide con Admin', true);
+          document.getElementById('rec-result-msg').textContent = 'Enviamos la recuperación al correo ' + state.adminEmail + '.';
+          document.getElementById('rec-pin-preview').textContent = state.adminPin;
+          document.getElementById('rec-wa-fallback').classList.add('hidden');
+        } else {
+          var r = state.riders.find(function (x) { return x.id === recoveryContext.riderId; });
+          if (!r || em !== String(r.email || '').toLowerCase()) return showToast('Correo no coincide con este motorizado', true);
+          document.getElementById('rec-result-msg').textContent = 'Enviamos la recuperación a ' + r.email + ' para ' + r.name + '.';
+          document.getElementById('rec-pin-preview').textContent = r.pin;
+          var waBtn = document.getElementById('rec-wa-fallback');
+          waBtn.href = 'https://wa.me/' + String(r.phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent('🔐 *Recuperación Pronto*\nHola ' + r.name + ', tu PIN es: *' + r.pin + '*');
+          waBtn.classList.remove('hidden');
+        }
+        document.getElementById('rec-form-wrap').classList.add('hidden');
+        document.getElementById('rec-result-wrap').classList.remove('hidden');
+      });
+
+      // Arranque inmediato y protegido
+      try {
+        renderApp();
+      } catch (err) {
+        console.error('Error al iniciar Pronto:', err);
+        var mainEl = document.getElementById('main-content');
+        if (mainEl) {
+          mainEl.innerHTML = '<div class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200">Error al cargar la vista. Recarga la página.</div>';
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
